@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@0.0.87", "--viewport-size", "1280x800", "--isolated"],
+      "env": { "npm_config_cache": "${HOME}/.npm-qa" }
+    }
+  }
+}

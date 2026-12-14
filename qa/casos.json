@@ -1,0 +1,534 @@
+[
+  {
+    "id": "CT-001",
+    "suite": "Início do duelo",
+    "nome": "Iniciar duelo pelo formulário com deck, seed e quem começa",
+    "prioridade": "high",
+    "regras": [
+      "TI7",
+      "TI8",
+      "R1",
+      "R2",
+      "R3"
+    ],
+    "pre_condicoes": "Armazenamento local do navegador limpo.",
+    "passos": [
+      {
+        "action": "Abrir a tela inicial",
+        "test_data": "http://localhost:5173/?fx=off&cpuDelay=0",
+        "expected_result": "Formulário exibido com o deck Chamas do Dragão selecionado"
+      },
+      {
+        "action": "Informar o nome, abrir Opções avançadas, preencher a seed, escolher \"Eu\" e clicar em Começar duelo",
+        "test_data": "Nome: Ana; seed: 42",
+        "expected_result": "Tabuleiro exibido no turno 1 do jogador, fase Principal, seed 42"
+      },
+      {
+        "action": "Conferir os dois lados",
+        "expected_result": "Cada lado tem 8000 PV, 5 cartas na mão e 25 no deck"
+      },
+      {
+        "action": "Conferir a mão do jogador",
+        "expected_result": "Salamandra Ígnea, Lobo Incandescente, Fênix Carmesim, Djinn das Cinzas e Barreira Espelhada"
+      },
+      {
+        "action": "Clicar em Batalha",
+        "expected_result": "Aviso \"Quem começa o duelo não pode batalhar no primeiro turno.\" e a fase continua Principal"
+      }
+    ],
+    "manual": {
+      "status": "passou",
+      "observado": "Turno 1, seed 42, 8000 PV, 5 cartas e 25 no deck dos dois lados. Batalha recusada com o aviso previsto e fase mantida.",
+      "evidencia": "evidencias/CT-001.png"
+    },
+    "automacao": {
+      "arquivo": "tests/e2e/inicio.spec.js",
+      "motivo": ""
+    }
+  },
+  {
+    "id": "CT-002",
+    "suite": "Tela inicial",
+    "nome": "Recusar nomes inválidos",
+    "prioridade": "high",
+    "regras": [
+      "TI1",
+      "TI2",
+      "TI4"
+    ],
+    "pre_condicoes": "Armazenamento local do navegador limpo.",
+    "passos": [
+      {
+        "action": "Clicar em Começar duelo com o nome vazio",
+        "expected_result": "\"Informe o nome do duelista.\" e o duelo não começa"
+      },
+      {
+        "action": "Digitar um nome curto",
+        "test_data": "Al",
+        "expected_result": "O erro anterior some ao editar"
+      },
+      {
+        "action": "Clicar em Começar duelo",
+        "expected_result": "\"O nome deve ter pelo menos 3 caracteres.\""
+      },
+      {
+        "action": "Informar 17 letras e enviar",
+        "test_data": "AAAAAAAAAAAAAAAAA",
+        "expected_result": "\"O nome deve ter no máximo 16 caracteres.\""
+      },
+      {
+        "action": "Informar nome com símbolo e enviar",
+        "test_data": "Ana_1",
+        "expected_result": "\"Use apenas letras, números e espaços.\""
+      }
+    ],
+    "manual": {
+      "status": "passou",
+      "observado": "As quatro mensagens apareceram como previsto e o erro sumiu ao editar.",
+      "evidencia": "evidencias/CT-002.png"
+    },
+    "automacao": {
+      "arquivo": "tests/e2e/inicio.spec.js",
+      "motivo": ""
+    }
+  },
+  {
+    "id": "CT-003",
+    "suite": "Tela inicial",
+    "nome": "Validar a seed digitada",
+    "prioridade": "medium",
+    "regras": [
+      "TI5",
+      "TI6"
+    ],
+    "pre_condicoes": "Armazenamento local do navegador limpo.",
+    "passos": [
+      {
+        "action": "Informar nome válido e seed zero, recolher Opções avançadas e enviar",
+        "test_data": "Nome: Ana; seed: 0",
+        "expected_result": "\"A seed deve ser um número inteiro positivo.\" e o painel Opções avançadas abre sozinho"
+      },
+      {
+        "action": "Informar seed negativa e enviar",
+        "test_data": "-5",
+        "expected_result": "Mesmo erro e o duelo não começa"
+      },
+      {
+        "action": "Informar seed com texto e enviar",
+        "test_data": "abc",
+        "expected_result": "Mesmo erro e o duelo não começa"
+      },
+      {
+        "action": "Informar a menor seed válida e enviar",
+        "test_data": "1",
+        "expected_result": "O duelo começa com a seed 1"
+      }
+    ],
+    "manual": {
+      "status": "passou",
+      "observado": "Seeds 0, -5 e abc recusadas com a mensagem prevista, painel aberto sozinho e duelo iniciado com a seed 1.",
+      "evidencia": "evidencias/CT-003.png"
+    },
+    "automacao": {
+      "arquivo": "tests/e2e/inicio.spec.js",
+      "motivo": ""
+    }
+  },
+  {
+    "id": "CT-004",
+    "suite": "Regras do duelo",
+    "nome": "Permitir só uma Invocação Normal por turno",
+    "prioridade": "high",
+    "regras": [
+      "R4",
+      "TD1",
+      "TD6"
+    ],
+    "pre_condicoes": "Armazenamento local do navegador limpo.",
+    "passos": [
+      {
+        "action": "Abrir o duelo com a seed indicada",
+        "test_data": "http://localhost:5173/?name=Ana&deck=chamas&seed=42&first=player&autostart=1&cpuDelay=0&fx=off",
+        "expected_result": "Duelo no turno 1 do jogador"
+      },
+      {
+        "action": "Clicar na Salamandra Ígnea da mão",
+        "expected_result": "Menu com Invocar em ataque e Baixar em defesa"
+      },
+      {
+        "action": "Escolher Invocar em ataque",
+        "expected_result": "Salamandra no campo, virada para cima em ataque, e 4 cartas na mão"
+      },
+      {
+        "action": "Tentar invocar o Lobo Incandescente em ataque",
+        "expected_result": "Aviso \"Você já fez a sua Invocação Normal neste turno.\"; o Lobo continua na mão e só há 1 monstro no campo"
+      }
+    ],
+    "manual": {
+      "status": "passou",
+      "observado": "Segunda invocação recusada com o aviso previsto. Lobo ficou na mão e só a Salamandra no campo.",
+      "evidencia": "evidencias/CT-004.png"
+    },
+    "automacao": {
+      "arquivo": "tests/e2e/regras.spec.js",
+      "motivo": ""
+    }
+  },
+  {
+    "id": "CT-005",
+    "suite": "Regras do duelo",
+    "nome": "Exigir tributo para invocar monstro de nível 6",
+    "prioridade": "high",
+    "regras": [
+      "R5",
+      "TD3",
+      "TD4"
+    ],
+    "pre_condicoes": "Armazenamento local do navegador limpo.",
+    "passos": [
+      {
+        "action": "Abrir o duelo e tentar invocar a Fênix Carmesim sem monstros no campo",
+        "test_data": "http://localhost:5173/?name=Ana&deck=chamas&seed=42&first=player&autostart=1&cpuDelay=0&fx=off",
+        "expected_result": "Aviso de quantidade de tributos incorreta; a Fênix continua na mão"
+      },
+      {
+        "action": "Invocar o Lobo Incandescente em ataque e encerrar o turno",
+        "expected_result": "A CPU joga e o turno 3 começa com o Lobo no campo"
+      },
+      {
+        "action": "Escolher Invocar em ataque na Fênix Carmesim",
+        "expected_result": "Faixa pede 1 monstro para tributar, com botão Cancelar"
+      },
+      {
+        "action": "Clicar no Lobo Incandescente",
+        "expected_result": "Lobo vai para o cemitério e a Fênix entra em ataque no campo"
+      }
+    ],
+    "manual": {
+      "status": "passou",
+      "observado": "Sem tributo: recusada com o aviso previsto e carta mantida na mão. Com tributo: faixa exibida, Lobo no cemitério e Fênix em ataque.",
+      "evidencia": "evidencias/CT-005.png"
+    },
+    "automacao": {
+      "arquivo": "tests/e2e/regras.spec.js",
+      "motivo": ""
+    }
+  },
+  {
+    "id": "CT-006",
+    "suite": "Interface do duelo",
+    "nome": "Não revelar as cartas viradas da CPU",
+    "prioridade": "medium",
+    "regras": [
+      "TD8"
+    ],
+    "pre_condicoes": "Armazenamento local do navegador limpo.",
+    "passos": [
+      {
+        "action": "Abrir o duelo, invocar o Lobo Incandescente em ataque e encerrar o turno",
+        "test_data": "http://localhost:5173/?name=Ana&deck=chamas&seed=42&first=player&autostart=1&cpuDelay=0&fx=off",
+        "expected_result": "A CPU termina o turno com 1 monstro virado para baixo"
+      },
+      {
+        "action": "Conferir a carta virada na tela",
+        "expected_result": "Aparece só o verso, sem nome nem atributos"
+      },
+      {
+        "action": "Inspecionar o HTML da carta virada e da mão da CPU",
+        "expected_result": "Não há nome nem ID da carta"
+      },
+      {
+        "action": "Passar o mouse sobre a carta virada",
+        "expected_result": "O painel de detalhes informa que a carta está virada, sem revelar qual é"
+      }
+    ],
+    "manual": {
+      "status": "passou",
+      "observado": "Cartas viradas mostram só o verso. HTML, registro e painel de detalhes não revelam nome nem ID.",
+      "evidencia": "evidencias/CT-006.png"
+    },
+    "automacao": {
+      "arquivo": "tests/e2e/interface.spec.js",
+      "motivo": ""
+    }
+  },
+  {
+    "id": "CT-007",
+    "suite": "Regras do duelo",
+    "nome": "Combate ATK contra ATK com atacante mais forte",
+    "prioridade": "high",
+    "regras": [
+      "R7",
+      "R9",
+      "TD5"
+    ],
+    "pre_condicoes": "Armazenamento local do navegador limpo.",
+    "passos": [
+      {
+        "action": "Abrir o duelo, invocar o Lobo Incandescente (ATK 1700) em ataque e encerrar o turno",
+        "test_data": "http://localhost:5173/?name=Ana&deck=chamas&seed=58&first=player&autostart=1&cpuDelay=0&fx=off",
+        "expected_result": "A CPU termina o turno com o Corvo Agourento (ATK 1000) em ataque e nenhuma armadilha baixada"
+      },
+      {
+        "action": "Clicar em Batalha, no Lobo e em Atacar",
+        "expected_result": "Faixa pede o monstro que será atacado"
+      },
+      {
+        "action": "Clicar no Corvo Agourento",
+        "expected_result": "Corvo destruído, Lobo continua no campo, CPU com 7300 PV e jogador com 8000 PV"
+      },
+      {
+        "action": "Tentar atacar de novo com o Lobo",
+        "expected_result": "Aviso \"Este monstro já atacou neste turno.\""
+      }
+    ],
+    "manual": {
+      "status": "passou",
+      "observado": "Corvo destruído, Lobo no campo, CPU com 7300 PV e jogador com 8000. Segundo ataque recusado com o aviso previsto.",
+      "evidencia": "evidencias/CT-007.png"
+    },
+    "automacao": {
+      "arquivo": "tests/e2e/regras.spec.js",
+      "motivo": ""
+    }
+  },
+  {
+    "id": "CT-008",
+    "suite": "Regras do duelo",
+    "nome": "Armadilha baixada ativa no ataque da CPU",
+    "prioridade": "high",
+    "regras": [
+      "R12",
+      "R11"
+    ],
+    "pre_condicoes": "Armazenamento local do navegador limpo.",
+    "passos": [
+      {
+        "action": "Abrir o duelo e invocar a Salamandra Ígnea em ataque",
+        "test_data": "http://localhost:5173/?name=Ana&deck=chamas&seed=42&first=player&autostart=1&cpuDelay=0&fx=off",
+        "expected_result": "Salamandra no campo"
+      },
+      {
+        "action": "Baixar a Barreira Espelhada e encerrar o turno",
+        "expected_result": "A CPU ataca no turno 2 e a armadilha ativa sozinha"
+      },
+      {
+        "action": "Conferir o campo no turno 3",
+        "expected_result": "Monstro atacante da CPU destruído, Salamandra continua no campo e Barreira Espelhada no cemitério do jogador"
+      },
+      {
+        "action": "Conferir os PV e o registro",
+        "expected_result": "O ataque não causou dano e o registro mostra a armadilha ativada"
+      }
+    ],
+    "manual": {
+      "status": "passou",
+      "observado": "A Bruxa do Pântano atacou, a armadilha ativou e a destruiu. A Salamandra ficou. Os 800 de dano no turno vieram da Chuva de Meteoros, não do ataque.",
+      "evidencia": "evidencias/CT-008.png"
+    },
+    "automacao": {
+      "arquivo": "tests/e2e/regras.spec.js",
+      "motivo": ""
+    }
+  },
+  {
+    "id": "CT-009",
+    "suite": "Loja de cartas",
+    "nome": "Comprar carta, manter após recarregar e usar no deck",
+    "prioridade": "high",
+    "regras": [
+      "LJ1",
+      "LJ5",
+      "LJ7",
+      "LJ8",
+      "LJ9",
+      "TI9"
+    ],
+    "pre_condicoes": "Armazenamento local do navegador limpo.",
+    "passos": [
+      {
+        "action": "Abrir a Loja de cartas",
+        "test_data": "http://localhost:5173/?fx=off&cpuDelay=0",
+        "expected_result": "Saldo de 1000 moedas e 0 cartas da loja no deck"
+      },
+      {
+        "action": "Comprar o Dragão do Trovão Partido por 850",
+        "expected_result": "Saldo de 150, carta no deck 1/1 e mensagem de compra"
+      },
+      {
+        "action": "Conferir uma carta mais cara que o saldo",
+        "expected_result": "Botão Comprar do Samurai das Marés (250) desabilitado"
+      },
+      {
+        "action": "Fechar a loja e recarregar a página",
+        "expected_result": "O botão da loja mostra 150 moedas e a carta continua no deck"
+      },
+      {
+        "action": "Iniciar um duelo com o deck Chamas do Dragão",
+        "expected_result": "O deck tem 30 cartas e inclui 1 Dragão do Trovão Partido"
+      }
+    ],
+    "manual": {
+      "status": "passou",
+      "observado": "Saldo de 150 após a compra e após recarregar. Duelo com 30 cartas, 1 Dragão do Trovão Partido e 1 Escudeiro Vulcânico a menos.",
+      "evidencia": "evidencias/CT-009.png"
+    },
+    "automacao": {
+      "arquivo": "tests/e2e/loja.spec.js",
+      "motivo": ""
+    }
+  },
+  {
+    "id": "CT-010",
+    "suite": "Loja de cartas",
+    "nome": "Respeitar 3 cópias por carta e 8 cartas no deck",
+    "prioridade": "medium",
+    "regras": [
+      "LJ3",
+      "LJ4",
+      "LJ5",
+      "LJ6"
+    ],
+    "pre_condicoes": "Loja com 5000 moedas e nenhuma carta, gravada no armazenamento local.",
+    "passos": [
+      {
+        "action": "Comprar 3 vezes o Bule Assombrado",
+        "expected_result": "3/3 no deck e botão \"Máximo atingido\" desabilitado"
+      },
+      {
+        "action": "Comprar 3 vezes o Boto Maestro e 2 vezes a Rede da Preguiça",
+        "expected_result": "8 cartas da loja no deck"
+      },
+      {
+        "action": "Comprar a terceira Rede da Preguiça",
+        "expected_result": "Mensagem avisa que o deck está no máximo; a Rede fica 2/3 e o total continua 8"
+      },
+      {
+        "action": "Tirar 1 Bule do deck e colocar a terceira Rede",
+        "expected_result": "Rede 3/3, total 8 e o saldo não muda"
+      }
+    ],
+    "manual": {
+      "status": "passou",
+      "observado": "3/3 trava a compra do Bule. Com 8 no deck, a terceira Rede ficou em 2/3 com o aviso de máximo. Após trocar com um Bule: Rede 3/3, total 8, saldo 3200.",
+      "evidencia": "evidencias/CT-010.png"
+    },
+    "automacao": {
+      "arquivo": "tests/e2e/loja.spec.js",
+      "motivo": ""
+    }
+  },
+  {
+    "id": "CT-011",
+    "suite": "Fim do duelo",
+    "nome": "Desistir mostra derrota e não rende moedas",
+    "prioridade": "medium",
+    "regras": [
+      "R15",
+      "TD10",
+      "TD11",
+      "LJ2"
+    ],
+    "pre_condicoes": "Armazenamento local do navegador limpo.",
+    "passos": [
+      {
+        "action": "Abrir o duelo e clicar em Desistir",
+        "test_data": "http://localhost:5173/?name=Ana&deck=chamas&seed=42&first=player&autostart=1&cpuDelay=0&fx=off",
+        "expected_result": "Pedido de confirmação exibido"
+      },
+      {
+        "action": "Clicar em Continuar duelando",
+        "expected_result": "O duelo segue sem vencedor"
+      },
+      {
+        "action": "Clicar em Desistir e confirmar",
+        "expected_result": "Resultado DERROTA, \"Você desistiu do duelo.\" e +0 moedas"
+      },
+      {
+        "action": "Clicar em Novo duelo",
+        "expected_result": "Tela inicial com o saldo de 1000 moedas"
+      }
+    ],
+    "manual": {
+      "status": "passou",
+      "observado": "Cancelar mantém o duelo. Confirmar mostra DERROTA, 'Você desistiu do duelo.' e +0. Saldo segue em 1000.",
+      "evidencia": "evidencias/CT-011.png"
+    },
+    "automacao": {
+      "arquivo": "tests/e2e/fim-do-duelo.spec.js",
+      "motivo": ""
+    }
+  },
+  {
+    "id": "CT-012",
+    "suite": "Fim do duelo",
+    "nome": "Vencer com ataque direto e receber 300 moedas uma única vez",
+    "prioridade": "high",
+    "regras": [
+      "R8",
+      "R15",
+      "TD11",
+      "LJ2"
+    ],
+    "pre_condicoes": "Armazenamento local do navegador limpo. Seed 40: Salamandra em ataque e Barreira Espelhada baixada deixam o campo da CPU sem monstros e sem armadilhas no turno 3. Os PV da CPU são ajustados para 1000 para encurtar o teste.",
+    "passos": [
+      {
+        "action": "Abrir o duelo, invocar a Salamandra Ígnea, baixar a Barreira Espelhada e encerrar o turno",
+        "test_data": "http://localhost:5173/?name=Ana&deck=chamas&seed=40&first=player&autostart=1&cpuDelay=0&fx=off",
+        "expected_result": "Turno 3 do jogador, sem monstros nem armadilhas da CPU"
+      },
+      {
+        "action": "Ajustar os PV da CPU e entrar na Batalha",
+        "test_data": "PV da CPU: 1000",
+        "expected_result": "Fase Batalha ativa"
+      },
+      {
+        "action": "Atacar com a Salamandra Ígnea (ATK 1400)",
+        "expected_result": "Ataque direto na hora; resultado VITÓRIA, \"Os Pontos de Vida do oponente chegaram a zero.\", PV da CPU em 0 e +300 moedas"
+      },
+      {
+        "action": "Clicar em Novo duelo e recarregar a página",
+        "expected_result": "Saldo de 1300 moedas, sem prêmio repetido"
+      }
+    ],
+    "manual": {
+      "status": "passou",
+      "observado": "VITÓRIA por ataque direto, CPU em 0 PV, +300. Saldo de 1300 na tela inicial e após recarregar.",
+      "evidencia": "evidencias/CT-012.png"
+    },
+    "automacao": {
+      "arquivo": "tests/e2e/fim-do-duelo.spec.js",
+      "motivo": ""
+    }
+  },
+  {
+    "id": "CT-013",
+    "suite": "Interface do duelo",
+    "nome": "Mostrar a mão inteira em tela de celular",
+    "prioridade": "medium",
+    "regras": [
+      "TD14"
+    ],
+    "pre_condicoes": "Armazenamento local do navegador limpo. Janela de 390 x 844 px.",
+    "passos": [
+      {
+        "action": "Abrir o duelo com a janela em 390 x 844 px",
+        "test_data": "http://localhost:5173/?name=Ana&deck=chamas&seed=42&first=player&autostart=1&cpuDelay=0&fx=off",
+        "expected_result": "Duelo no turno 1 do jogador"
+      },
+      {
+        "action": "Conferir as 5 cartas da mão",
+        "expected_result": "As 5 cartas aparecem inteiras dentro da janela"
+      }
+    ],
+    "manual": {
+      "status": "falhou",
+      "observado": "Primeira e última carta cortadas nas bordas da janela de 390 px, sem rolagem. Repetido do zero com o mesmo resultado.",
+      "evidencia": "evidencias/CT-013.png"
+    },
+    "automacao": {
+      "arquivo": "tests/e2e/interface.spec.js",
+      "motivo": ""
+    }
+  }
+]

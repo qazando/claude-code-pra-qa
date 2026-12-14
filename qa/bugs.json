@@ -1,0 +1,21 @@
+[
+  {
+    "id": "BUG-001",
+    "titulo": "Em tela de celular, cartas da mão e o botão Batalha ficam cortados e sem rolagem",
+    "severidade": "media",
+    "casos": [
+      "CT-013"
+    ],
+    "regras": [
+      "TD14"
+    ],
+    "passos": [
+      "Ajustar a janela para 390 x 844 px",
+      "Abrir http://localhost:5173/?name=Ana&deck=chamas&seed=42&first=player&autostart=1&cpuDelay=0&fx=off",
+      "Observar a mão do jogador e a barra de fases"
+    ],
+    "esperado": "A mão do jogador fica sempre visível (TD14).",
+    "obtido": "A primeira carta começa 37 px antes da borda esquerda e a última termina 37 px depois da direita. Não há rolagem horizontal. O botão Batalha não aparece e o Desistir fica cortado.",
+    "evidencia": "evidencias/BUG-001.png"
+  }
+]

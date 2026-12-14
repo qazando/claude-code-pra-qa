@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Duelo Arcano — Simulador de Duelo de Cartas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/styles.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <!-- ======================= TELA INICIAL ======================= -->
+  <section id="screen-start" class="screen active" data-testid="screen-start">
+    <div class="start-wrap">
+      <div class="hero">
+        <div class="logo" data-testid="logo">
+          <span class="logo-top">DUELO</span>
+          <span class="logo-main">ARCANO</span>
+          <span class="logo-sub">simulador de duelo de cartas</span>
+        </div>
+        <div id="hero-cards" class="hero-cards" aria-hidden="true"></div>
+      </div>
+
+      <form id="start-form" class="panel start-form" novalidate data-testid="start-form">
+        <label class="field">
+          <span class="field-label">Nome do duelista</span>
+          <input id="player-name" type="text" maxlength="20" autocomplete="off" placeholder="Ex.: Kaiba da Silva" data-testid="input-player-name" />
+          <span id="name-error" class="field-error" role="alert" data-testid="name-error"></span>
+        </label>
+
+        <div class="field">
+          <span class="field-label">Escolha seu deck</span>
+          <div id="deck-options" class="deck-options" role="radiogroup" data-testid="deck-options"></div>
+        </div>
+
+        <details class="advanced" data-testid="advanced-options">
+          <summary>Opções avançadas</summary>
+          <div class="advanced-grid">
+            <label class="field">
+              <span class="field-label">Seed do duelo</span>
+              <input id="seed" type="text" inputmode="numeric" placeholder="aleatória" data-testid="input-seed" />
+              <span id="seed-error" class="field-error" role="alert" data-testid="seed-error"></span>
+            </label>
+            <label class="field">
+              <span class="field-label">Quem começa</span>
+              <select id="first-player" data-testid="select-first-player">
+                <option value="">Cara ou coroa</option>
+                <option value="player">Eu</option>
+                <option value="cpu">Oponente</option>
+              </select>
+            </label>
+          </div>
+        </details>
+
+        <button type="submit" class="btn btn-primary btn-xl btn-start" data-testid="btn-start-duel">⚔️ Começar duelo</button>
+
+        <div class="start-actions">
+          <button type="button" class="btn btn-gold btn-shop" data-action="open-shop" data-testid="btn-shop">🛒 Loja de cartas <span class="coin-pill">🪙 <b id="start-coins" data-testid="start-coins">0</b></span></button>
+          <button type="button" class="btn btn-ghost" data-action="open-rules" data-testid="btn-rules">📜 Como jogar</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ======================= TABULEIRO ======================= -->
+  <section id="screen-duel" class="screen" data-testid="screen-duel">
+    <header class="topbar">
+      <div class="topbar-logo">DUELO <b>ARCANO</b></div>
+      <div class="topbar-info">
+        <span class="chip" data-testid="turn-counter">Turno <b id="turn-number">1</b></span>
+        <span class="chip chip-dim" data-testid="seed-display">Seed <b id="seed-number">—</b></span>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost btn-sm" data-action="open-rules" data-testid="btn-rules-duel">📜 Regras</button>
+        <button class="btn btn-danger btn-sm" data-action="surrender" data-testid="btn-surrender">🏳️ Desistir</button>
+      </div>
+    </header>
+
+    <div class="duel-layout">
+      <main class="arena" id="arena" data-testid="arena">
+        <div class="side side-cpu" data-testid="side-cpu">
+          <div id="info-cpu" class="player-info"></div>
+          <div class="field-rows">
+            <div class="row" id="spells-cpu"></div>
+            <div class="row" id="monsters-cpu"></div>
+          </div>
+        </div>
+
+        <div class="phase-bar" data-testid="phase-bar">
+          <div id="turn-owner" class="turn-owner" data-testid="turn-owner"></div>
+          <ol id="phases" class="phases" data-testid="phase-indicator"></ol>
+          <div class="phase-actions">
+            <button class="btn btn-battle" data-action="battle" data-testid="btn-battle-phase">⚔️ Batalha</button>
+            <button class="btn btn-primary" data-action="end-turn" data-testid="btn-end-turn">⏭ Encerrar turno</button>
+          </div>
+          <div id="mode-banner" class="mode-banner" data-testid="mode-banner" hidden></div>
+        </div>
+
+        <div class="side side-player" data-testid="side-player">
+          <div class="field-rows">
+            <div class="row" id="monsters-player"></div>
+            <div class="row" id="spells-player"></div>
+          </div>
+          <div id="info-player" class="player-info"></div>
+        </div>
+
+        <div id="hand-player" class="hand" data-testid="hand-player"></div>
+      </main>
+
+      <aside class="sidebar">
+        <div class="panel preview-panel" data-testid="card-preview">
+          <h3 class="panel-title">Detalhes da carta</h3>
+          <div id="preview"></div>
+        </div>
+        <div class="panel log-panel">
+          <h3 class="panel-title">Registro do duelo</h3>
+          <ol id="duel-log" class="duel-log" data-testid="duel-log"></ol>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ======================= CAMADAS ======================= -->
+  <div id="action-menu" class="action-menu" data-testid="action-menu" hidden></div>
+  <div id="toast-area" class="toast-area" aria-live="polite"></div>
+  <div id="banner" class="banner" data-testid="banner" hidden></div>
+  <div id="modal-root"></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.DS_Store
+.env.qa-recorder
+.playwright-mcp/
+test-results/
+playwright-report/
+
+# Dados locais: ID do projeto no QA Recorder e caminhos da máquina
+qa/qa-recorder-enviados.json
+qa/resultados.json
+.claude/settings.local.json
+.env
+.env.local

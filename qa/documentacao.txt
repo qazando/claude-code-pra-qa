@@ -1,0 +1,604 @@
+===== Página 1 de 15 =====
+Duelo Arcano
+Documentação funcional para criação de testes
+Versão 1.0.0 do jogo · Documento de 14/12/2026
+Referência para quem, pessoa ou agente, vai escrever testes automatizados e manuais. Reúne regras, dados,
+mensagens, seletores e comportamentos confirmados no jogo em execução.
+Conteúdo
+1. Visão geral
+2. Telas e fluxo
+3. Tela inicial (TI)
+4. Regras do duelo (R)
+5. Batalha: resultados esperados
+6. Cartas e decks
+7. Loja de cartas (LJ)
+8. Interface do duelo (TD)
+9. Códigos de erro
+10. Comportamento da CPU
+11. Recursos para automação
+12. Pontos de atenção
+13. Cobertura sugerida
+1. Visão geral
+O Duelo Arcano é um simulador de duelo de cartas para navegador. O jogador enfrenta um oponente controlado
+pelo computador (CPU). Não há servidor, login nem API: tudo roda no navegador, e só a loja grava dados, no
+localStorage.
+Item Valor
+Versão 1.0.0
+Tecnologia JavaScript (módulos ES), HTML e CSS, com Vite 5
+Idioma da interface Português (pt-BR)
+Testes automatizados no projeto Nenhum até a data deste documento
+Instalar npm install
+Rodar em desenvolvimento npm run dev em http://localhost:5173
+Gerar versão final npm run build
+Rodar a versão final npm run preview em http://localhost:4173
+Arquivos
+Arquivo Responsabilidade Nível de teste indicado
+src/engine/game.js Regras do duelo, sem DOM Unitário
+src/engine/cards.js Cartas, decks e cálculo de tributos Unitário
+src/engine/shop.js Regras da loja, sem DOM Unitário
+src/engine/ai.js Decisões da CPU Unitário
+src/engine/rng.js Aleatoriedade com seed Unitário
+src/main.js Interface: desenha o estado e repassa cliques ao motor Ponta a ponta
+src/art.js, src/styles.css Ilustrações e visual Visual ou manual
+Duelo Arcano: documentação para testes 1
+
+===== Página 2 de 15 =====
+Como usar este documento
+Cada regra tem um código (R, TI, TD ou LJ). Use-o para ligar cada teste ao requisito.
+As tabelas de cartas, preços, erros e mãos iniciais foram extraídas do código.
+A seção Pontos de atenção lista comportamentos que não devem virar teste de aprovação sem antes
+confirmar a intenção com o responsável pelo produto.
+2. Telas e fluxo
+O caminho principal é: tela inicial → (loja, opcional) → cara ou coroa → duelo → resultado → novo duelo ou
+revanche.
+Tela inicial
+Duelo Arcano: documentação para testes 2
+
+===== Página 3 de 15 =====
+Duelo: menu de ações de uma carta da mão
+Loja de cartas
+3. Tela inicial (TI)
+Código Regra
+TI1 O nome é obrigatório e tem de 3 a 16 caracteres, sem contar espaços nas pontas.
+TI2 O nome aceita apenas letras (com acento), números e espaços.
+Duelo Arcano: documentação para testes 3
+
+===== Página 4 de 15 =====
+Código Regra
+TI3 O campo do nome aceita no máximo 20 caracteres digitados. De 17 a 20, a validação mostra erro ao enviar.
+TI4 O erro do nome some assim que o usuário edita o campo. O erro da seed só é reavaliado no próximo envio.
+TI5 A seed é opcional. Vazia, é sorteada. Preenchida, deve ter só dígitos e valer 1 ou mais.
+TI6 Com erro na seed, o painel "Opções avançadas" abre sozinho.
+TI7 "Quem começa" tem três opções: Cara ou coroa (padrão), Eu e Oponente.
+TI8 Há dois decks: Chamas do Dragão (padrão) e Sombras Abissais. A CPU sempre usa o outro.
+TI9 O botão da loja mostra o saldo atual de moedas.
+Valores de teste confirmados: nome
+Entrada Resultado
+vazio ou só espaços "Informe o nome do duelista."
+Al "O nome deve ter pelo menos 3 caracteres."
+Ana Aceito
+Ana com espaços nas pontas Aceito e salvo como Ana
+16 letras Aceito
+17 letras "O nome deve ter no máximo 16 caracteres."
+Ana_1 "Use apenas letras, números e espaços."
+José 2 Aceito
+Valores de teste confirmados: seed
+Entrada Resultado
+vazia Aceita, seed sorteada
+1 Aceita
+007 Aceita como 7
+0, -5, 1.5, abc ou 7 com espaço antes "A seed deve ser um número inteiro positivo."
+4. Regras do duelo (R)
+Código Regra
+R1 Cada duelista começa com 8000 Pontos de Vida (PV), deck de 30 cartas e 5 cartas na mão. Restam 25 no deck.
+R2 Fases do turno: Compra (DRAW), Principal (MAIN), Batalha (BATTLE) e Final (END). Compra e Final passam
+automaticamente. Não dá para voltar da Batalha à Principal.
+R3 Quem começa não compra no turno 1 e não pode entrar na Batalha no turno 1. O outro duelista, no turno 2, pode
+as duas coisas.
+R4 1 Invocação Normal por turno: em ataque (virado para cima) ou baixado em defesa (virado para baixo).
+R5 Tributos: nível 1 a 4, nenhum; nível 5 e 6, 1; nível 7 ou mais, 2. Vale também para baixar em defesa.
+Duelo Arcano: documentação para testes 4
+
+===== Página 5 de 15 =====
+Código Regra
+R6 Mudar de posição: 1 vez por turno, só na Principal e nunca no turno da invocação. Monstro baixado vira para cima
+em ataque (Invocação-Virada).
+R7 Cada monstro em ataque ataca 1 vez por turno. Monstro em defesa não ataca. Um ataque negado conta como
+usado.
+R8 Ataque direto só quando o oponente não tem monstros. O dano é o ATK do atacante.
+R9 ATK contra ATK: o menor é destruído e o dono sofre a diferença. Empate: ambos são destruídos, sem dano.
+R10 ATK contra DEF: ATK maior destrói o defensor, sem dano. ATK menor: o atacante sobrevive e o dono sofre a
+diferença. Empate: nada acontece. Defensor virado para baixo é revelado.
+R11 Magias são ativadas na Principal, da mão (exige zona livre) ou do campo. Uma magia baixada pode ser ativada no
+mesmo turno.
+R12 Armadilhas precisam ser baixadas e ativam sozinhas quando o oponente ataca, a partir do turno seguinte. Só uma
+ativa por ataque: a da zona de menor número.
+R13 Limite de 7 cartas na mão no fim do turno. O excesso vai para o cemitério, começando pelas mais recentes.
+R14 Bônus de ATK expiram ao encerrar o turno.
+R15 Vence quem zera os PV do oponente, quem vê o oponente precisar comprar com o deck vazio ou quem vê o
+oponente desistir. PV nunca ficam negativos.
+R16 5 zonas de monstro e 5 zonas de magia/armadilha por duelista. Com tributo, dá para invocar mesmo com as 5
+zonas de monstro ocupadas.
+5. Batalha: resultados esperados
+Exemplos calculados no motor, com 8000 PV para cada lado e sem armadilhas. O atacante é o jogador.
+Atacante Alvo Resultado (outcome) Atacante Alvo PV jogador /
+CPU
+Lobo Incandescente
+(ATK 1700)
+Bruxa do Pântano (ATK 1500) DEFENDER_DESTROYED fica destruído 8000 / 7800
+Lobo Incandescente
+(ATK 1700)
+Assassina Lunar (ATK 1900) ATTACKER_DESTROYED destruído fica 7800 / 8000
+Samurai das Marés
+(ATK 1800)
+Cavaleiro Brasa (ATK 1800) BOTH_DESTROYED destruído destruído 8000 / 8000
+Cavaleiro Brasa (ATK
+1800)
+Bruxa do Pântano (DEF 1600) DEFENDER_DESTROYED fica destruído 8000 / 8000
+Lobo Incandescente
+(ATK 1700)
+Muralha Fantasma (DEF 2100,
+virado para baixo)
+BOUNCED fica fica 7600 / 8000
+Djinn das Cinzas (ATK
+1600)
+Bruxa do Pântano (DEF 1600) NO_EFFECT fica fica 8000 / 8000
+Lobo Incandescente
+(ATK 1700)
+nenhum monstro DIRECT — — 8000 / 6300
+Com armadilha, o resultado é TRAP_DESTROYED_ATTACKER ou ATTACK_NEGATED. O alvo não sofre nada e não há
+dano.
+Duelo Arcano: documentação para testes 5
+
+===== Página 6 de 15 =====
+6. Cartas e decks
+O jogo tem 42 cartas. Cada deck tem 30: 20 monstros próprios e 10 magias e armadilhas iguais nos dois decks.
+Monstros não têm efeito.
+Monstros do deck Chamas do Dragão (chamas)
+ID Nome Nível Tributos Atributo ATK DEF Cópias
+dragao-rubi Dragão Rubi Ancestral 8 2 FOGO 3000 2500 1
+fenix-carmesim Fênix Carmesim 6 1 FOGO 2400 1800 2
+golem-magma Golem de Magma 5 1 TERRA 2100 2300 2
+cavaleiro-brasa Cavaleiro Brasa 4 0 FOGO 1800 1200 3
+lobo-incandescente Lobo Incandescente 4 0 FOGO 1700 1000 3
+djinn-cinzas Djinn das Cinzas 4 0 VENTO 1600 1500 3
+salamandra-ignea Salamandra Ígnea 3 0 FOGO 1400 900 3
+escudeiro-vulcanico Escudeiro Vulcânico 2 0 TERRA 800 2000 3
+Monstros do deck Sombras Abissais (sombras)
+ID Nome Nível Tributos Atributo ATK DEF Cópias
+lorde-abismo Lorde do Abismo 8 2 TREVAS 2900 2600 1
+serpente-sombria Serpente Sombria 7 2 TREVAS 2600 2100 2
+gargula-obsidiana Gárgula de Obsidiana 5 1 TERRA 2000 2400 2
+assassina-lunar Assassina Lunar 4 0 TREVAS 1900 800 3
+bruxa-pantano Bruxa do Pântano 4 0 ÁGUA 1500 1600 3
+espectro-errante Espectro Errante 3 0 TREVAS 1300 1300 3
+corvo-agourento Corvo Agourento 2 0 VENTO 1000 600 3
+muralha-fantasma Muralha Fantasma 3 0 TREVAS 500 2100 3
+Magias e armadilhas dos dois decks
+ID Nome Tipo Efeito Cópias
+pocao-vital Poção Vital Magia Recupera 1000 PV 2
+raio-arcano Raio Arcano Magia Destrói 1 monstro do oponente 1
+furia-ancestral Fúria Ancestral Magia +700 ATK em 1 monstro próprio virado para cima, até o
+fim do turno
+2
+tomo-saber Tomo do Saber Magia Compra 2 cartas 1
+chuva-meteoros Chuva de
+Meteoros
+Magia 800 de dano ao oponente 1
+barreira-espelhada Barreira
+Espelhada
+Armadilha Destrói o monstro atacante 1
+escudo-etereo Escudo Etéreo Armadilha Nega o ataque 2
+Duelo Arcano: documentação para testes 6
+
+===== Página 7 de 15 =====
+Condições das magias
+Raio Arcano: exige 1 monstro do oponente como alvo, mesmo virado para baixo.
+Fúria Ancestral e Cafezinho Turbo: exigem 1 monstro próprio virado para cima.
+Tomo do Saber: exige 2 ou mais cartas no deck.
+Poção Vital e Néctar Estelar: podem passar de 8000 PV. A barra visual para em 100%.
+A carta não é gasta quando a ativação falha.
+7. Loja de cartas (LJ)
+Código Regra
+LJ1 O jogador começa com 1000 moedas.
+LJ2 Vitória rende 300 moedas, derrota rende 100 e desistir rende 0. O prêmio entra uma única vez por duelo.
+LJ3 Até 3 cópias de cada carta. Na terceira, o botão vira "Máximo atingido" e fica desabilitado.
+LJ4 Até 8 cartas da loja no deck, somando todas.
+LJ5 A carta comprada entra no deck se houver espaço. Sem espaço, fica só na coleção e uma mensagem avisa.
+LJ6 Os botões − e + tiram e recolocam a carta no deck. Tirar não devolve moedas.
+LJ7 Sem moedas suficientes, o botão Comprar fica desabilitado.
+LJ8 Cada carta da loja, inclusive magia ou armadilha, substitui o monstro de menor ATK do deck escolhido. O total
+continua em 30.
+LJ9 Moedas e coleção ficam no localStorage, na chave duelo-arcano:loja, e sobrevivem ao recarregar.
+LJ10 Dados salvos inválidos são ignorados ou ajustados aos limites. JSON corrompido reinicia a loja com 1000 moedas.
+LJ11 A CPU nunca usa cartas da loja.
+LJ12 A revanche usa o mesmo deck, a mesma seed e as mesmas cartas da loja do duelo anterior.
+Monstros à venda
+ID Nome Nível Tributos Atributo ATK DEF Preço
+leviata-aurora Leviatã da Aurora 8 2 ÁGUA 3200 2400 900
+dragao-trovao Dragão do Trovão Partido 8 2 VENTO 3100 2700 850
+arquimaga-cometa Arquimaga do Cometa 6 1 FOGO 2500 1900 600
+colosso-engrenagens Colosso de Engrenagens 5 1 TERRA 2300 2200 450
+raposa-lanternas Raposa das Lanternas 4 0 FOGO 1900 1300 300
+samurai-mares Samurai das Marés 4 0 ÁGUA 1800 1500 250
+dragao-pamonhao Dragão Pamonhão 8 2 TERRA 3300 2000 950
+jabuti-catedral Jabuti Catedral 7 2 TERRA 1900 3200 700
+capivara-imperatriz Capivara Imperatriz 6 1 ÁGUA 2300 2400 600
+onca-neon Onça de Neon 5 1 TREVAS 2250 1400 450
+tatu-bigorna Tatu-Bigorna 4 0 TERRA 900 2200 250
+tucano-trovoada Tucano Trovoada 4 0 VENTO 1750 1100 250
+boto-maestro Boto Maestro 4 0 ÁGUA 1600 1700 250
+Duelo Arcano: documentação para testes 7
+
+===== Página 8 de 15 =====
+ID Nome Nível Tributos Atributo ATK DEF Preço
+bule-assombrado Bule Assombrado 3 0 FOGO 1500 700 150
+Magias e armadilhas à venda
+ID Nome Tipo Efeito Preço
+eclipse-total Eclipse Total Magia 1500 de dano ao oponente 400
+nectar-estelar Néctar Estelar Magia Recupera 2000 PV 250
+jardim-espinhos Jardim de
+Espinhos
+Armadilha Destrói o monstro atacante 350
+cafezinho-turbo Cafezinho Turbo Magia +1000 ATK em 1 monstro próprio virado para cima, até o fim
+do turno
+300
+rede-preguica Rede da Preguiça Armadilha Nega o ataque 200
+Formato salvo
+{ "coins": 150, "owned": { "dragao-trovao": 1 }, "equipped": { "dragao-trovao": 1 } }
+8. Interface do duelo (TD)
+Código Comportamento
+TD1 Clicar em monstro da mão abre: Invocar em ataque e Baixar em defesa. Em magia: Ativar e Baixar. Em armadilha:
+Baixar armadilha.
+TD2 Clicar em monstro próprio no campo abre a mudança de posição ou, na Batalha, Atacar.
+TD3 Se a jogada exige escolha, aparece uma faixa com a instrução e o botão Cancelar. Os modos são tribute, target
+e attack. Esc também cancela.
+TD4 Com monstros suficientes, invocar nível 5 ou mais entra no modo de tributo. Sem eles, aparece o erro
+TRIBUTES_REQUIRED.
+TD5 Atacar sem monstros inimigos causa ataque direto na hora. Com monstros, entra no modo de escolha de alvo.
+TD6 Jogada inválida mostra um aviso (toast) por cerca de 3 segundos e não altera o duelo.
+TD7 O botão Batalha só fica ativo no turno do jogador e na fase Principal. Encerrar turno só fica ativo no turno do
+jogador. Os dois ficam inativos durante uma escolha.
+TD8 As cartas da mão da CPU e as baixadas por ela aparecem viradas e não revelam nome nem ID no HTML.
+TD9 Clicar no cemitério mostra as cartas descartadas.
+TD10 Desistir pede confirmação e funciona também no turno da CPU.
+TD11 O resultado mostra vitória ou derrota, motivo, turnos, PV dos dois lados e moedas ganhas.
+TD12 Clicar fora fecha regras, loja, cemitério e desistência. Não fecha o resultado nem o cara ou coroa. Esc não fecha
+janelas.
+TD13 Em janelas de até 1200 px de largura, o painel lateral (detalhes e registro) fica oculto.
+TD14 A mão do jogador fica sempre visível. Em janelas baixas, o tabuleiro encolhe e, se preciso, rola.
+Duelo Arcano: documentação para testes 8
+
+===== Página 9 de 15 =====
+Motivos de fim de duelo
+Código (winReason) Vitória Derrota
+LP_ZERO Os Pontos de Vida do oponente chegaram a zero. Seus Pontos de Vida chegaram a zero.
+DECK_OUT O oponente não tinha mais cartas para comprar. Você não tinha mais cartas para comprar.
+SURRENDER O oponente desistiu. (a CPU nunca desiste) Você desistiu do duelo.
+9. Códigos de erro
+Toda ação do motor devolve { ok: true, ... } ou { ok: false, code, message }, sem lançar exceção por
+jogada inválida. Na tela, o código aparece no atributo data-error-code do toast.
+Duelo
+Código Mensagem Como provocar Nível
+GAME_OVER O duelo já terminou. Agir depois do fim do duelo Unitário
+NOT_YOUR_TURN Não é o seu turno. Usar uma carta no turno da
+CPU
+Tela ou
+unitário
+WRONG_PHASE Esta ação não é permitida nesta fase. Invocar ou ativar magia na
+Batalha
+Tela ou
+unitário
+CARD_NOT_IN_HAND Esta carta não está na sua mão. Usar uid que não está na
+mão
+Unitário
+CARD_NOT_FOUND Carta não encontrada no seu campo. Usar uid que não está no
+campo
+Unitário
+NOT_A_MONSTER Apenas monstros podem ser invocados. Invocar magia ou armadilha Unitário
+NOT_A_SPELL_OR_TRAP Apenas magias e armadilhas podem ser
+baixadas nesta zona.
+Baixar monstro na zona de
+magia
+Unitário
+NOT_A_SPELL Apenas cartas de magia podem ser
+ativadas manualmente.
+Ativar um monstro como
+magia
+Unitário
+TRAP_AUTO_ONLY Armadilhas ativam sozinhas quando o
+oponente declara um ataque.
+Clicar em Ativar numa
+armadilha baixada
+Tela ou
+unitário
+ALREADY_SUMMONED Você já fez a sua Invocação Normal
+neste turno.
+Segunda invocação no
+mesmo turno
+Tela ou
+unitário
+TRIBUTES_REQUIRED Quantidade de tributos incorreta para
+este monstro.
+Invocar nível 5 ou mais sem
+monstros suficientes
+Tela ou
+unitário
+INVALID_TRIBUTE Tributo inválido: escolha monstros que
+você controla.
+Tributar uid que não é seu Unitário
+MONSTER_ZONE_FULL Sua Zona de Monstros está cheia. Sexto monstro sem tributo Tela ou
+unitário
+SPELL_ZONE_FULL Sua Zona de Magias e Armadilhas está
+cheia.
+Baixar ou ativar da mão com
+as 5 zonas cheias
+Tela ou
+unitário
+SUMMONED_THIS_TURN Um monstro não pode mudar de
+posição no turno em que foi invocado.
+Mudar de posição no turno
+da invocação
+Tela ou
+unitário
+POSITION_ALREADY_CHANGED Este monstro já mudou de posição
+neste turno.
+Mudar de posição duas
+vezes no turno
+Tela ou
+unitário
+Duelo Arcano: documentação para testes 9
+
+===== Página 10 de 15 =====
+Código Mensagem Como provocar Nível
+BATTLE_NOT_ALLOWED_FIRST_TURN Quem começa o duelo não pode
+batalhar no primeiro turno.
+Clicar em Batalha no turno 1 Tela ou
+unitário
+NOT_IN_ATTACK_POSITION Apenas monstros em posição de ataque
+podem atacar.
+Atacar com monstro em
+defesa
+Tela ou
+unitário
+ALREADY_ATTACKED Este monstro já atacou neste turno. Atacar duas vezes com o
+mesmo monstro
+Tela ou
+unitário
+DIRECT_ATTACK_BLOCKED Ataque direto só é possível se o
+oponente não controlar monstros.
+Atacar sem alvo com
+monstros inimigos em
+campo
+Unitário
+INVALID_TARGET Alvo inválido. Alvo inexistente ou não
+permitido
+Unitário
+NO_VALID_TARGET Não há alvos válidos para esta carta. Raio Arcano sem monstro
+inimigo
+Tela ou
+unitário
+NOT_ENOUGH_CARDS Cartas insuficientes no deck para ativar
+este efeito.
+Tomo do Saber com menos
+de 2 cartas no deck
+Tela ou
+unitário
+TRIBUTES_REQUIRED acrescenta o nome, o nível e os tributos da carta. Os erros marcados como "Unitário" são
+evitados ou tratados pela interface no uso normal.
+Loja
+Código Mensagem Como provocar
+CARD_NOT_FOR_SALE Esta carta não está à venda. ID fora da lista de preços
+NOT_ENOUGH_COINS Moedas insuficientes. Comprar sem saldo
+MAX_COPIES Você já tem o máximo de 3 cópias desta carta. Comprar a quarta cópia
+NOT_OWNED Você não tem mais cópias desta carta para colocar no
+deck.
+Colocar no deck mais cópias do que
+tem
+DECK_SLOTS_FULL O deck aceita no máximo 8 cartas da loja. Colocar a nona carta da loja
+NOT_EQUIPPED Esta carta não está no deck. Tirar carta que não está no deck
+Na tela, os botões da loja ficam desabilitados antes desses erros, então teste os códigos no nível unitário.
+10. Comportamento da CPU
+A CPU segue regras fixas, sem sorteio: no mesmo estado, escolhe sempre a mesma jogada. Na fase Principal,
+avalia nesta ordem:
+1. Magias: cura com 6000 PV ou menos; compra com 4 ou mais cartas no deck e até 6 na mão; dano sempre;
+Raio Arcano no monstro mais forte do jogador.
+2. Invocação: o monstro de maior ATK possível. Só tributa se a soma do ATK dos tributos for menor que o ATK
+do novo monstro.
+3. Posição: ajusta os monstros conforme o maior ATK visível do jogador.
+4. Armadilhas: baixa as que tiver, uma por vez.
+5. Fúria Ancestral: usa quando ajuda o ataque.
+6. Batalha: entra se tiver monstro em ataque e não for o turno 1. Senão, encerra o turno.
+Duelo Arcano: documentação para testes 10
+
+===== Página 11 de 15 =====
+Na Batalha, ataca direto se o campo do jogador estiver vazio. Com monstros, só ataca alvos que consegue
+destruir. Em alvo virado para baixo, exige 1800 ou mais de ATK.
+11. Recursos para automação
+Parâmetros de URL
+Parâmetro Valores Efeito
+name texto Preenche o nome
+deck chamas, sombras Escolhe o deck
+seed inteiro positivo Fixa o embaralhamento
+first player, cpu Define quem começa
+autostart 1 Pula a tela inicial
+cpuDelay milissegundos Pausa entre jogadas da CPU. Padrão: 900
+fx off Desliga banners, cara ou coroa e efeitos das jogadas
+Endereço recomendado para testes estáveis:
+http://localhost:5173/?name=Ana&deck=chamas&seed=42&first=player&autostart=1&cpuDelay=0&fx=off
+Tempos de espera sem fx=off
+Cara ou coroa: 1,7 s. Não aparece com fx=off nem com cpuDelay=0.
+Janela de resultado: 0,9 s após o fim. Com fx=off, é imediata.
+Mãos iniciais por seed
+Valem sem cartas da loja no deck. A mão não depende de quem começa.
+Seed Deck Mão inicial do jogador Começa no cara ou
+coroa
+1 chamas Djinn das Cinzas, Djinn das Cinzas, Fúria Ancestral, Lobo Incandescente,
+Cavaleiro Brasa
+CPU
+1 sombras Espectro Errante, Espectro Errante, Fúria Ancestral, Bruxa do Pântano,
+Assassina Lunar
+CPU
+7 chamas Escudeiro Vulcânico, Salamandra Ígnea, Fúria Ancestral, Lobo Incandescente,
+Poção Vital
+Jogador
+7 sombras Muralha Fantasma, Corvo Agourento, Fúria Ancestral, Bruxa do Pântano, Poção
+Vital
+Jogador
+42 chamas Salamandra Ígnea, Lobo Incandescente, Fênix Carmesim, Djinn das Cinzas,
+Barreira Espelhada
+CPU
+42 sombras Corvo Agourento, Bruxa do Pântano, Serpente Sombria, Espectro Errante,
+Barreira Espelhada
+CPU
+100 chamas Poção Vital, Fênix Carmesim, Salamandra Ígnea, Escudo Etéreo, Lobo
+Incandescente
+Jogador
+Duelo Arcano: documentação para testes 11
+
+===== Página 12 de 15 =====
+Seed Deck Mão inicial do jogador Começa no cara ou
+coroa
+100 sombras Poção Vital, Serpente Sombria, Corvo Agourento, Escudo Etéreo, Bruxa do
+Pântano
+Jogador
+Seletores data-testid
+Área Valores
+Tela inicial screen-start, start-form, input-player-name, name-error, deck-options,
+deck-option-chamas, deck-option-sombras, advanced-options, input-seed, seed-error,
+select-first-player, btn-start-duel, btn-shop, start-coins, btn-rules
+Loja shop-modal, shop-coins, shop-equipped, shop-message, shop-item-{id}, buy-{id}, equip-{id},
+unequip-{id}, equipped-{id}, owned-{id}
+Duelo: geral screen-duel, arena, turn-counter, seed-display, turn-owner, phase-bar, phase-indicator,
+btn-battle-phase, btn-end-turn, btn-rules-duel, btn-surrender, duel-log, log-entry,
+card-preview, preview-card
+Duelo: por lado
+(player ou cpu)
+side-{lado}, info-{lado}, name-{lado}, lp-{lado}, hand-count-{lado}, deck-{lado},
+deck-count-{lado}, graveyard-{lado}, grave-count-{lado}, {lado}-monster-zone-{0..4},
+{lado}-spell-zone-{0..4}
+Mão e cartas hand-player, card, card-atk, card-def
+Menu da carta action-menu, menu-summon-atk, menu-summon-set, menu-activate, menu-set,
+menu-change-position, menu-attack
+Escolhas e
+avisos
+mode-banner, mode-banner-text, btn-cancel-mode, toast, banner
+Janelas modal, btn-close-modal, rules-modal, graveyard-modal, coin-toss, surrender-modal,
+btn-cancel-surrender, btn-confirm-surrender
+Resultado result-modal, result-title, result-reason, result-turns, result-coins, btn-new-duel,
+btn-rematch
+Os textos dos botões têm emojis. Prefira data-testid a buscar pelo texto.
+Atributos úteis
+Elemento Atributos
+card data-uid, data-card-id, data-name, data-type, data-owner, data-location (hand, monster,
+spell, graveyard, shop), data-position (ATK, DEF), data-face-down
+toast data-error-code
+result-modal data-result (win, lose)
+turn-owner data-current (player, cpu)
+phase-indicator data-phase (DRAW, MAIN, BATTLE, END)
+mode-banner data-mode (tribute, target, attack)
+deck-option-{id} aria-checked
+Duelo Arcano: documentação para testes 12
+
+===== Página 13 de 15 =====
+Acesso ao estado no navegador
+Comando Retorno
+window.__duelo.state() Cópia do duelo: seed, turno, fase, jogador atual, vencedor, jogadores e registro. null fora do
+duelo
+window.__duelo.game Motor do duelo, para montar cenários
+window.__duelo.shop() Cópia das moedas e da coleção
+Alterar __duelo.game diretamente não redesenha a tela. Ela só se atualiza na próxima ação do jogador.
+Preparar a loja antes do teste
+localStorage.setItem('duelo-arcano:loja', JSON.stringify({
+coins: 5000, owned: { 'dragao-trovao': 1 }, equipped: { 'dragao-trovao': 1 }
+}));
+location.reload();
+Para isolar os testes, comece cada um com o localStorage limpo.
+Teste unitário do motor
+import { Game } from './src/engine/game.js';
+const game = new Game({ seed: 42, playerName: 'Ana', playerDeck: 'chamas',
+cpuDeck: 'sombras', firstPlayer: 'player' });
+game.start();
+game.enterBattle('player'); // { ok: false, code: 'BATTLE_NOT_ALLOWED_FIRST_TURN', ... }
+Métodos do motor
+Método Uso
+start() Distribui as mãos e inicia o turno 1
+normalSummon(who, uid, { position, tributeUids }) position: ATK ou SET
+changePosition(who, uid) Muda a posição ou faz a Invocação-Virada
+setSpellTrap(who, uid) Baixa magia ou armadilha
+activateSpell(who, uid, targetUid) Ativa magia
+enterBattle(who) Entra na Batalha
+attack(who, attackerUid, targetUid) targetUid nulo: ataque direto
+endTurn(who) Encerra o turno
+surrender(who) Desiste
+getState() Cópia do estado
+Funções da loja em shop.js: createShopState, restoreShopState, buyCard, equipCard, unequipCard, duelReward e
+buildDeck. Nenhuma altera o estado recebido.
+Duelo Arcano: documentação para testes 13
+
+===== Página 14 de 15 =====
+12. Pontos de atenção
+Comportamentos observados no jogo atual que podem ser intencionais ou não. Confirme antes de escrever o
+resultado esperado.
+Nº Comportamento observado O que confirmar
+A1 Pela URL com autostart=1, a seed aceita valores que a tela recusa, como
+-5 e 1.5. Texto ou 0 viram seed sorteada, sem aviso.
+A URL deve seguir a validação da tela?
+A2 Pela URL com autostart=1, nome inválido vira "Duelista" sem aviso. Deck
+desconhecido vira Chamas do Dragão.
+A troca silenciosa é desejada?
+A3 O sorteio de seed pode gerar 0, valor que a tela recusa se digitado. O sorteio deve começar em 1?
+A4 O campo do nome aceita 20 caracteres, mas o limite é 16. O campo deve parar em 16?
+A5 No turno da CPU, clicar em carta da mão ainda abre o menu. A ação mostra
+NOT_YOUR_TURN.
+O menu deve ficar bloqueado?
+A6 A armadilha baixada oferece Ativar, mas a opção sempre falha com
+TRAP_AUTO_ONLY.
+A opção deve sumir?
+A7 Na Batalha, clicar em carta da mão abre o menu e a ação falha com
+WRONG_PHASE, com mensagem genérica.
+A mensagem deve dizer em que fase a
+carta pode ser usada?
+A8 O jogador pode entrar na Batalha sem monstros e não consegue voltar. Deve haver confirmação?
+A9 A revanche repete a mesma seed e paga moedas de novo a cada vitória. Repetir o mesmo duelo deve render
+moedas?
+A10 O descarte por limite de mão é automático e não deixa escolher a carta. O jogador deve escolher?
+A11 Esc não fecha janelas, só cancela escolhas e menus. Esc deve fechar janelas?
+A12 A janela "Como jogar" não cita a loja. As regras devem incluir a loja?
+13. Cobertura sugerida
+Pontos de partida para criar os testes, com a regra de origem. Não são casos de teste prontos.
+Prioridade Área O que cobrir Regras Tipo
+Alta Batalha As 7 situações da tabela de batalha e as duas
+armadilhas
+R7 a R10, R12 Unitário
+Alta Invocação e tributos Níveis 4, 5, 6, 7 e 8; limite por turno; zonas cheias R4, R5, R16 Unitário
+Alta Fim do duelo PV zerado, deck vazio e desistência R15 Unitário e
+tela
+Alta Fluxo principal Iniciar, invocar, encerrar turno e chegar ao resultado R1 a R4, TD1,
+TD11
+Tela
+Alta Compra na loja Saldo, deck, recarregar a página e usar a carta no
+duelo
+LJ1, LJ5, LJ8, LJ9 Tela
+Alta Prêmio 300, 100 e 0 moedas, pagas uma vez só LJ2 Unitário e
+tela
+Média Formulário inicial Limites de nome e seed TI1 a TI6 Tela
+Duelo Arcano: documentação para testes 14
+
+===== Página 15 de 15 =====
+Prioridade Área O que cobrir Regras Tipo
+Média Limites da loja 3 e 4 cópias; 8 e 9 cartas no deck LJ3, LJ4 Unitário e
+tela
+Média Magias Efeito, alvo inválido e carta mantida quando falha R11, R14 Unitário
+Média Turnos e fases Turno 1 e 2, limite de mão, mudança de posição R2, R3, R6, R13 Unitário
+Média Dados salvos JSON corrompido e valores fora do limite LJ10 Unitário e
+tela
+Média Informação oculta Cartas da CPU sem nome nem ID no HTML TD8 Tela
+Baixa Reprodução por
+seed
+Mesma seed, mesma mão; revanche igual LJ12 Unitário
+Baixa Layout Janelas pequenas, celular e navegadores diferentes TD13, TD14 Manual
+Baixa Visual e animações Efeitos, banners, ilustrações e leitura das cartas — Manual
+Fora do escopo
+Não existem login, servidor, partidas entre pessoas, pagamento com dinheiro real nem som.
+Duelo Arcano: documentação para testes 15
